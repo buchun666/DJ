@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI SCHOOL CLUB DJ BOOTH</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff00ea;
+            --neon-lime: #aaff00;
+            --dark-bg: #090a0f;
+            --panel-bg: #121520;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            font-family: 'Noto Sans KR', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(0, 243, 255, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(255, 0, 234, 0.08) 0%, transparent 40%);
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* 네온 글로우 효과 */
+        .glow-cyan {
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.4), inset 0 0 8px rgba(0, 243, 255, 0.2);
+            border-color: var(--neon-cyan);
+        }
+        .glow-magenta {
+            box-shadow: 0 0 12px rgba(255, 0, 234, 0.4), inset 0 0 8px rgba(255, 0, 234, 0.2);
+            border-color: var(--neon-magenta);
+        }
+        .glow-lime {
+            box-shadow: 0 0 15px rgba(170, 255, 0, 0.5), inset 0 0 8px rgba(170, 255, 0, 0.3);
+            border-color: var(--neon-lime);
+        }
+
+        .text-glow-cyan { text-shadow: 0 0 8px rgba(0, 243, 255, 0.8); }
+        .text-glow-magenta { text-shadow: 0 0 8px rgba(255, 0, 234, 0.8); }
+        .text-glow-lime { text-shadow: 0 0 10px rgba(170, 255, 0, 0.9); }
+
+        /* 턴테이블 바이닐 레코드판 스타일 */
+        .turntable-platter {
+            position: relative;
+            border-radius: 50%;
+            background: repeating-radial-gradient(
+                #111 0, 
+                #111 4px, 
+                #1d202b 5px, 
+                #111 6px
+            );
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 0 4px #242938;
+            cursor: grab;
+            touch-action: none;
+        }
+        .turntable-platter:active {
+            cursor: grabbing;
+        }
+        .vinyl-reflection {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 45deg,
+                transparent 0deg,
+                rgba(255, 255, 255, 0.12) 35deg,
+                transparent 70deg,
+                transparent 180deg,
+                rgba(255, 255, 255, 0.12) 215deg,
+                transparent 250deg
+            );
+            pointer-events: none;
+        }
+
+        /* 커스텀 슬라이더 */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 8px;
+            background: #1f2433;
+            border-radius: 999px;
+            border: 1px solid #333b52;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 16px;
+            border-radius: 4px;
+            background: #ffffff;
+            cursor: pointer;
+            margin-top: -9px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 크로스페이더 전용 대형 썸 */
+        #crossfader::-webkit-slider-runnable-track {
+            height: 12px;
+            background: linear-gradient(90deg, rgba(0,243,255,0.3) 0%, #1f2433 50%, rgba(255,0,234,0.3) 100%);
+        }
+        #crossfader::-webkit-slider-thumb {
+            height: 36px;
+            width: 26px;
+            margin-top: -13px;
+            background: linear-gradient(180deg, #fff, #cbd5e1);
+            border: 2px solid #00f3ff;
+            border-radius: 6px;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.9);
+        }
+
+        /* 수직 볼륨 페이더 래퍼 */
+        .vertical-slider-wrap {
+            position: relative;
+            width: 36px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .vertical-slider {
+            width: 115px;
+            transform: rotate(-90deg);
+        }
+
+        /* 전광판 텍스트 스크롤 애니메이션 */
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 14s linear infinite;
+        }
+
+        /* AI AUTO-DROP 사이키 조명 오버레이 */
+        @keyframes strobeFlash {
+            0%, 100% { background-color: rgba(0, 243, 255, 0.25); }
+            33% { background-color: rgba(255, 0, 234, 0.25); }
+            66% { background-color: rgba(170, 255, 0, 0.25); }
+        }
+        .strobe-active {
+            animation: strobeFlash 0.14s infinite;
+        }
+
+        /* 효과음 패드 눌림 애니메이션 */
+        .sfx-pad {
+            transition: transform 0.06s ease, box-shadow 0.1s ease;
+        }
+        .sfx-pad:active, .sfx-pad.pad-hit {
+            transform: scale(0.93);
+            filter: brightness(1.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4 relative">
+
+    <!-- AI AUTO-DROP 시각 연출 오버레이 -->
+    <div id="strobe-overlay" class="fixed inset-0 pointer-events-none z-40 hidden flex items-center justify-center">
+        <div id="drop-banner-text" class="font-cyber text-4xl sm:text-7xl font-black tracking-widest text-white drop-shadow-[0_0_25px_rgba(255,255,255,1)] scale-110 transition-transform">
+            AI BUILD UP...
+        </div>
+    </div>
+
+    <!-- 상단 헤더 & 축제 부스 전광판 배너 -->
+    <header class="w-full max-w-7xl mx-auto mb-3 bg-[#121520]/90 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 shadow-xl flex flex-col md:flex-row items-center justify-between gap-2.5">
+        <!-- 로고 -->
+        <div class="flex items-center gap-2.5 shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-500 to-lime-400 p-0.5">
+                <div class="w-full h-full bg-[#090a0f] rounded-[10px] flex items-center justify-center font-cyber font-black text-cyan-400 text-lg">
+                    DJ
+                </div>
+            </div>
+            <div>
+                <h1 class="font-cyber font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-cyan-400 via-white to-fuchsia-400 bg-clip-text text-transparent">
+                    AI SCHOOL CLUB DJ BOOTH
+                </h1>
+                <p class="text-[11px] text-slate-400">중학교 축제 체험형 AI 디제잉 스테이지</p>
+            </div>
+        </div>
+
+        <!-- 전광판 배너 (클릭 시 문구 수정 가능) -->
+        <div class="flex-1 w-full md:w-auto bg-black/80 border border-cyan-500/40 rounded-xl px-3 py-1.5 overflow-hidden relative flex items-center justify-between gap-2">
+            <div class="overflow-hidden flex-1">
+                <div id="marquee-text" class="animate-marquee font-bold text-sm sm:text-base text-lime-400 text-glow-lime">
+                    🔥 우리 학교 AI DJ 부스에 오신 것을 환영합니다! 지금 바로 턴테이블을 긁고 AI DROP을 터뜨려보세요! 🎧
+                </div>
+            </div>
+            <button onclick="openBannerEditor()" class="shrink-0 text-xs bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 px-2.5 py-1 rounded-lg transition">
+                ✏️ 문구수정
+            </button>
+        </div>
+
+        <!-- 우측 컨트롤: 오디오 활성화 상태 & 30초 미션 가이드 -->
+        <div class="flex items-center gap-2 shrink-0">
+            <button id="audio-init-btn" onclick="ensureAudioContext()" class="text-xs font-bold px-3 py-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 hover:bg-cyan-500/30 transition">
+                🔊 사운드 ON
+            </button>
+            <button onclick="toggleMissionModal(true)" class="text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white shadow-lg shadow-fuchsia-600/30 transition">
+                🎯 초보 DJ 30초 미션
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨트롤러 보드 (Deck A | Center Mixer & Visualizer | Deck B) -->
+    <main class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 mb-3">
+        
+        <!-- ================= DECK A (왼쪽 - 시안 테마) ================= -->
+        <section class="lg:col-span-4 bg-[#121520]/95 border-2 border-cyan-500/50 rounded-2xl p-3 sm:p-4 flex flex-col justify-between glow-cyan">
+            <!-- 데크 헤더 & 트랙 선택 -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-cyber font-black text-cyan-400 text-lg text-glow-cyan">DECK A</span>
+                    <span id="deckA-bpm-display" class="font-cyber text-xs bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 px-2.5 py-1 rounded-lg">
+                        126.0 BPM
+                    </span>
+                </div>
+
+                <!-- 내장 AI 루프 선택 & MP3 업로드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 mb-3">
+                    <select id="deckA-track-select" onchange="selectBuiltInTrack('A', this.value)" class="sm:col-span-8 bg-[#0b0d14] text-white text-xs sm:text-sm font-bold border border-cyan-500/40 rounded-xl px-2.5 py-2 focus:border-cyan-400 outline-none">
+                        <option value="0">⚡ [AI] 하이퍼 클럽 하우스 (126 BPM)</option>
+                        <option value="1">🔥 [AI] 페스티벌 EDM 드롭 (128 BPM)</option>
+                        <option value="2">🎤 [AI] 트랩 & 힙합 바운스 (96 BPM)</option>
+                        <option value="3">✨ [AI] K-POP 댄스 펑크 (118 BPM)</option>
+                    </select>
+                    <label class="sm:col-span-4 cursor-pointer bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold rounded-xl px-2 py-2 flex items-center justify-center gap-1 transition text-center">
+                        <span>📂 음원파일</span>
+                        <input type="file" accept="audio/*" onchange="loadCustomAudio('A', this)" class="hidden">
+                    </label>
+                </div>
+                <div id="deckA-track-title" class="text-xs text-cyan-200/80 truncate bg-black/40 px-2.5 py-1 rounded-lg mb-3">
+                    현재 트랙: ⚡ [AI] 하이퍼 클럽 하우스
+                </div>
+            </div>
+
+            <!-- 턴테이블 바이닐 LP (터치/마우스 스크래치 지원) -->
+            <div class="flex flex-col items-center justify-center my-1">
+                <div id="platter-A" class="turntable-platter w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center border-2 border-cyan-400/60">
+                    <div class="vinyl-reflection"></div>
+                    <!-- LP 중앙 라벨 -->
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 flex flex-col items-center justify-center text-center p-1 border-2 border-white/80 shadow-inner">
+                        <span class="font-cyber font-black text-[10px] sm:text-xs text-black">DECK A</span>
+                        <span class="text-[9px] font-bold text-white leading-tight">SCRATCH<br>ME!</span>
+                    </div>
+                    <!-- 회전 마커 점 -->
+                    <div class="absolute top-3 w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f3ff]"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5">👆 LP판을 손가락이나 마우스로 문질러 스크래치!</p>
+            </div>
+
+            <!-- 템포 슬라이더 & 컨트롤 버튼 -->
+            <div class="mt-2 space-y-2.5">
+                <div class="bg-black/40 p-2 rounded-xl border border-slate-800">
+                    <div class="flex justify-between text-[11px] text-cyan-300 font-bold mb-1">
+                        <span>TEMPO (속도 조절)</span>
+                        <span id="deckA-tempo-pct">0.0%</span>
+                    </div>
+                    <input type="range" id="deckA-tempo" min="0.8" max="1.2" step="0.005" value="1.0" oninput="updateTempo('A', this.value)" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="deckA-play-btn" onclick="togglePlay('A')" class="py-3 rounded-xl font-cyber font-black text-sm bg-cyan-500 text-black hover:bg-cyan-400 shadow-lg shadow-cyan-500/30 transition">
+                        ▶ PLAY
+                    </button>
+                    <button onclick="cueDeck('A')" class="py-3 rounded-xl font-cyber font-bold text-sm bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:bg-slate-700 transition">
+                        CUE
+                    </button>
+                    <button onclick="syncDeck('A')" class="py-3 rounded-xl font-cyber font-black text-xs sm:text-sm bg-lime-400/20 text-lime-300 border border-lime-400/60 hover:bg-lime-400/30 transition">
+                        🤖 AI SYNC
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= CENTER MIXER & VISUALIZER (중앙) ================= -->
+        <section class="lg:col-span-4 bg-[#121520]/95 border border-slate-700 rounded-2xl p-3 sm:p-4 flex flex-col justify-between shadow-2xl">
+            <!-- 실시간 오디오 스펙트럼 비주얼라이저 -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-cyber text-xs font-bold text-slate-400">LIVE SPECTRUM VISUALIZER</span>
+                    <span id="master-peak-badge" class="text-[10px] font-cyber px-2 py-0.5 rounded bg-lime-500/20 text-lime-300 border border-lime-400/40">READY</span>
+                </div>
+                <div class="w-full h-24 sm:h-28 bg-[#07080c] rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="visualizer-canvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- 듀얼 채널 EQ, Filter, Volume 페이더 -->
+            <div class="grid grid-cols-2 gap-3 my-3 bg-black/40 p-2.5 rounded-xl border border-slate-800/80">
+                <!-- Channel A Mixer -->
+                <div class="flex flex-col items-center border-r border-slate-800 pr-2">
+                    <span class="font-cyber text-xs font-bold text-cyan-400 mb-1.5">CH A MIX</span>
+                    <div class="w-full space-y-1.5 text-[11px]">
+                        <div>
+                            <div class="flex justify-between text-slate-400"><span>HIGH (고음)</span><span id="val-A-high">0dB</span></div>
+                            <input type="range" min="-15" max="15" value="0" oninput="setEQ('A', 'high', this.value)" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-slate-400"><span>LOW (베이스)</span><span id="val-A-low">0dB</span></div>
+                            <input type="range" min="-15" max="15" value="0" oninput="setEQ('A', 'low', this.value)" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-cyan-300"><span>FILTER</span><span id="val-A-filter">OFF</span></div>
+                            <input type="range" min="-100" max="100" value="0" oninput="setFilter('A', this.value)" class="w-full">
+                        </div>
+                    </div>
+                    <!-- 수직 볼륨 페이더 -->
+                    <div class="mt-2 flex flex-col items-center">
+                        <span class="text-[10px] text-slate-400 mb-1">VOL A</span>
+                        <div class="vertical-slider-wrap">
+                            <input type="range" min="0" max="1" step="0.01" value="0.85" oninput="setChannelVolume('A', this.value)" class="vertical-slider">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Channel B Mixer -->
+                <div class="flex flex-col items-center pl-2">
+                    <span class="font-cyber text-xs font-bold text-fuchsia-400 mb-1.5">CH B MIX</span>
+                    <div class="w-full space-y-1.5 text-[11px]">
+                        <div>
+                            <div class="flex justify-between text-slate-400"><span>HIGH (고음)</span><span id="val-B-high">0dB</span></div>
+                            <input type="range" min="-15" max="15" value="0" oninput="setEQ('B', 'high', this.value)" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-slate-400"><span>LOW (베이스)</span><span id="val-B-low">0dB</span></div>
+                            <input type="range" min="-15" max="15" value="0" oninput="setEQ('B', 'low', this.value)" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-fuchsia-300"><span>FILTER</span><span id="val-B-filter">OFF</span></div>
+                            <input type="range" min="-100" max="100" value="0" oninput="setFilter('B', this.value)" class="w-full">
+                        </div>
+                    </div>
+                    <!-- 수직 볼륨 페이더 -->
+                    <div class="mt-2 flex flex-col items-center">
+                        <span class="text-[10px] text-slate-400 mb-1">VOL B</span>
+                        <div class="vertical-slider-wrap">
+                            <input type="range" min="0" max="1" step="0.01" value="0.85" oninput="setChannelVolume('B', this.value)" class="vertical-slider">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 가로형 크로스페이더 (Crossfader) -->
+            <div class="bg-[#0b0d14] p-3 rounded-xl border border-slate-700">
+                <div class="flex justify-between items-center text-xs font-cyber font-bold mb-2">
+                    <span class="text-cyan-400">◀ DECK A</span>
+                    <button onclick="resetCrossfader()" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-300 hover:text-white">CENTER</button>
+                    <span class="text-fuchsia-400">DECK B ▶</span>
+                </div>
+                <input type="range" id="crossfader" min="0" max="1" step="0.01" value="0.5" oninput="updateCrossfader(this.value)" class="w-full">
+            </div>
+        </section>
+
+        <!-- ================= DECK B (오른쪽 - 마젠타 테마) ================= -->
+        <section class="lg:col-span-4 bg-[#121520]/95 border-2 border-fuchsia-500/50 rounded-2xl p-3 sm:p-4 flex flex-col justify-between glow-magenta">
+            <!-- 데크 헤더 & 트랙 선택 -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-cyber font-black text-fuchsia-400 text-lg text-glow-magenta">DECK B</span>
+                    <span id="deckB-bpm-display" class="font-cyber text-xs bg-fuchsia-950/80 text-fuchsia-300 border border-fuchsia-500/40 px-2.5 py-1 rounded-lg">
+                        128.0 BPM
+                    </span>
+                </div>
+
+                <!-- 내장 AI 루프 선택 & MP3 업로드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 mb-3">
+                    <select id="deckB-track-select" onchange="selectBuiltInTrack('B', this.value)" class="sm:col-span-8 bg-[#0b0d14] text-white text-xs sm:text-sm font-bold border border-fuchsia-500/40 rounded-xl px-2.5 py-2 focus:border-fuchsia-400 outline-none">
+                        <option value="1" selected>🔥 [AI] 페스티벌 EDM 드롭 (128 BPM)</option>
+                        <option value="0">⚡ [AI] 하이퍼 클럽 하우스 (126 BPM)</option>
+                        <option value="2">🎤 [AI] 트랩 & 힙합 바운스 (96 BPM)</option>
+                        <option value="3">✨ [AI] K-POP 댄스 펑크 (118 BPM)</option>
+                    </select>
+                    <label class="sm:col-span-4 cursor-pointer bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-bold rounded-xl px-2 py-2 flex items-center justify-center gap-1 transition text-center">
+                        <span>📂 음원파일</span>
+                        <input type="file" accept="audio/*" onchange="loadCustomAudio('B', this)" class="hidden">
+                    </label>
+                </div>
+                <div id="deckB-track-title" class="text-xs text-fuchsia-200/80 truncate bg-black/40 px-2.5 py-1 rounded-lg mb-3">
+                    현재 트랙: 🔥 [AI] 페스티벌 EDM 드롭
+                </div>
+            </div>
+
+            <!-- 턴테이블 바이닐 LP -->
+            <div class="flex flex-col items-center justify-center my-1">
+                <div id="platter-B" class="turntable-platter w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center border-2 border-fuchsia-400/60">
+                    <div class="vinyl-reflection"></div>
+                    <!-- LP 중앙 라벨 -->
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-fuchsia-500 to-purple-600 flex flex-col items-center justify-center text-center p-1 border-2 border-white/80 shadow-inner">
+                        <span class="font-cyber font-black text-[10px] sm:text-xs text-white">DECK B</span>
+                        <span class="text-[9px] font-bold text-white leading-tight">SCRATCH<br>ME!</span>
+                    </div>
+                    <!-- 회전 마커 점 -->
+                    <div class="absolute top-3 w-3 h-3 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#ff00ea]"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5">👆 LP판을 손가락이나 마우스로 문질러 스크래치!</p>
+            </div>
+
+            <!-- 템포 슬라이더 & 컨트롤 버튼 -->
+            <div class="mt-2 space-y-2.5">
+                <div class="bg-black/40 p-2 rounded-xl border border-slate-800">
+                    <div class="flex justify-between text-[11px] text-fuchsia-300 font-bold mb-1">
+                        <span>TEMPO (속도 조절)</span>
+                        <span id="deckB-tempo-pct">0.0%</span>
+                    </div>
+                    <input type="range" id="deckB-tempo" min="0.8" max="1.2" step="0.005" value="1.0" oninput="updateTempo('B', this.value)" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="deckB-play-btn" onclick="togglePlay('B')" class="py-3 rounded-xl font-cyber font-black text-sm bg-fuchsia-500 text-white hover:bg-fuchsia-400 shadow-lg shadow-fuchsia-500/30 transition">
+                        ▶ PLAY
+                    </button>
+                    <button onclick="cueDeck('B')" class="py-3 rounded-xl font-cyber font-bold text-sm bg-slate-800 text-fuchsia-300 border border-fuchsia-500/40 hover:bg-slate-700 transition">
+                        CUE
+                    </button>
+                    <button onclick="syncDeck('B')" class="py-3 rounded-xl font-cyber font-black text-xs sm:text-sm bg-lime-400/20 text-lime-300 border border-lime-400/60 hover:bg-lime-400/30 transition">
+                        🤖 AI SYNC
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 하단: 학생 체험용 8종 원터치 효과음 패드 & AI AUTO-DROP -->
+    <footer class="w-full max-w-7xl mx-auto bg-[#121520]/95 border border-slate-700/90 rounded-2xl p-3 sm:p-4 shadow-2xl">
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            
+            <!-- 8개 대형 네온 SFX 패드 -->
+            <div class="flex-1">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-cyber text-xs sm:text-sm font-black text-lime-400 text-glow-lime">
+                        🎛️ STUDENT SFX PADS (터치해서 효과음 발사!)
+                    </span>
+                    <span class="text-[11px] text-slate-400 hidden sm:inline">단축키: 숫자 1 ~ 8 키보드 지원</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                    <button id="pad-0" onclick="triggerSFX('airhorn', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-amber-500/30 to-amber-700/20 border-2 border-amber-400 text-amber-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">📯</span>
+                        <span>AIRHORN</span>
+                    </button>
+                    <button id="pad-1" onclick="triggerSFX('laser', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-cyan-500/30 to-cyan-700/20 border-2 border-cyan-400 text-cyan-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">🔫</span>
+                        <span>LASER</span>
+                    </button>
+                    <button id="pad-2" onclick="triggerSFX('riser', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-purple-500/30 to-purple-700/20 border-2 border-purple-400 text-purple-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">🚀</span>
+                        <span>RISER</span>
+                    </button>
+                    <button id="pad-3" onclick="triggerSFX('bassdrop', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-rose-500/30 to-rose-700/20 border-2 border-rose-400 text-rose-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">💥</span>
+                        <span>BASS DROP</span>
+                    </button>
+                    <button id="pad-4" onclick="triggerSFX('cheer', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-emerald-500/30 to-emerald-700/20 border-2 border-emerald-400 text-emerald-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">👏</span>
+                        <span>CHEER</span>
+                    </button>
+                    <button id="pad-5" onclick="triggerSFX('scratch', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-blue-500/30 to-blue-700/20 border-2 border-blue-400 text-blue-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">💿</span>
+                        <span>SCRATCH</span>
+                    </button>
+                    <button id="pad-6" onclick="triggerSFX('siren', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-red-500/30 to-red-700/20 border-2 border-red-400 text-red-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">🚨</span>
+                        <span>SIREN</span>
+                    </button>
+                    <button id="pad-7" onclick="triggerSFX('voice', this)" class="sfx-pad py-3 px-2 rounded-xl bg-gradient-to-b from-fuchsia-500/30 to-fuchsia-700/20 border-2 border-fuchsia-400 text-fuchsia-200 font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-md">
+                        <span class="text-lg">🗣️</span>
+                        <span>AI VOICE</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI AUTO-DROP 스페셜 버튼 -->
+            <div class="lg:w-64 shrink-0 flex flex-col justify-center">
+                <button id="ai-autodrop-btn" onclick="triggerAIAutoDrop()" class="w-full h-full min-h-[72px] rounded-2xl bg-gradient-to-r from-lime-400 via-cyan-400 to-fuchsia-500 p-[2px] shadow-lg shadow-lime-400/20 hover:scale-[1.02] active:scale-95 transition">
+                    <div class="w-full h-full bg-[#0d1018] hover:bg-transparent rounded-[14px] px-4 py-2.5 flex flex-col items-center justify-center text-center group transition">
+                        <span class="font-cyber font-black text-sm sm:text-base text-lime-300 group-hover:text-black tracking-wider">
+                            ⚡ AI AUTO-DROP
+                        </span>
+                        <span class="text-[11px] font-bold text-slate-300 group-hover:text-black/90">
+                            4초 빌드업 + 자동 하이라이트 연출!
+                        </span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 초보 DJ 30초 미션 가이드 모달 -->
+    <div id="mission-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#141826] border-2 border-cyan-400 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl glow-cyan relative">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-cyber font-black text-lg sm:text-xl text-cyan-400">🎧 초보 DJ 30초 체험 미션!</h2>
+                <button onclick="toggleMissionModal(false)" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <ol class="space-y-3 text-sm text-slate-200">
+                <li class="bg-black/40 p-3 rounded-xl border border-slate-800 flex gap-3">
+                    <span class="font-cyber font-black text-cyan-400">STEP 1</span>
+                    <div><strong>음악 재생:</strong> 왼쪽 <span class="text-cyan-300 font-bold">DECK A [▶ PLAY]</span> 버튼을 눌러 신나는 비트를 시작하세요!</div>
+                </li>
+                <li class="bg-black/40 p-3 rounded-xl border border-slate-800 flex gap-3">
+                    <span class="font-cyber font-black text-lime-400">STEP 2</span>
+                    <div><strong>AI 박자 맞추기:</strong> 오른쪽 <span class="text-fuchsia-300 font-bold">DECK B [▶ PLAY]</span>를 누른 뒤 <span class="text-lime-300 font-bold">[🤖 AI SYNC]</span>를 누르면 박자가 딱 맞습니다!</div>
+                </li>
+                <li class="bg-black/40 p-3 rounded-xl border border-slate-800 flex gap-3">
+                    <span class="font-cyber font-black text-fuchsia-400">STEP 3</span>
+                    <div><strong>믹싱 & 스크래치:</strong> 가운데 <strong>크로스페이더</strong>를 좌우로 움직여 곡을 섞고, <strong>LP판</strong>을 문질러 스크래치해보세요!</div>
+                </li>
+                <li class="bg-black/40 p-3 rounded-xl border border-slate-800 flex gap-3">
+                    <span class="font-cyber font-black text-amber-400">STEP 4</span>
+                    <div><strong>피날레 AI DROP:</strong> 하단 <span class="text-lime-300 font-bold">[⚡ AI AUTO-DROP]</span>과 <strong>SFX 패드</strong>를 눌러 클럽 분위기를 폭발시키세요!</div>
+                </li>
+            </ol>
+            <button onclick="toggleMissionModal(false)" class="mt-5 w-full py-3 rounded-xl font-black bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-black text-base hover:opacity-90 transition">
+                미션 확인 완료! 디제잉 시작하기 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- 전광판 문구 수정 모달 (alert/prompt 대체) -->
+    <div id="banner-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#141826] border-2 border-lime-400 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <h3 class="font-bold text-base text-lime-400 mb-2">✏️ 부스 전광판 텍스트 변경</h3>
+            <p class="text-xs text-slate-400 mb-3">축제 부스 이름이나 학생 응원 문구를 입력하세요.</p>
+            <input type="text" id="banner-input" class="w-full bg-black/60 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-lime-400 outline-none mb-4" placeholder="예: 3학년 2반 AI DJ 클럽 부스 🔥">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeBannerEditor()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">취소</button>
+                <button onclick="saveBannerText()" class="px-4 py-2 rounded-xl text-xs font-black bg-lime-400 text-black">적용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. Web Audio API 엔진 & 내장 AI 비트 루프 생성기
+           ========================================================================= */
+        let audioCtx = null;
+        let masterGain = null;
+        let analyser = null;
+        let builtInBuffers = []; // 4종의 고퀄리티 내장 신스/드럼 루프 AudioBuffer
+
+        const TRACK_PRESETS = [
+            { name: "⚡ [AI] 하이퍼 클럽 하우스", bpm: 126, type: "house" },
+            { name: "🔥 [AI] 페스티벌 EDM 드롭", bpm: 128, type: "edm" },
+            { name: "🎤 [AI] 트랩 & 힙합 바운스", bpm: 96,  type: "trap" },
+            { name: "✨ [AI] K-POP 댄스 펑크", bpm: 118, type: "kpop" }
+        ];
+
+        // 데크 상태 객체
+        const decks = {
+            A: {
+                isPlaying: false,
+                buffer: null,
+                source: null,
+                baseBpm: 126,
+                tempo: 1.0,
+                trackIndex: 0,
+                isCustom: false,
+                gainNode: null,
+                crossfadeGain: null,
+                highEQ: null,
+                lowEQ: null,
+                filterNode: null,
+                volume: 0.85,
+                rotation: 0,
+                isScratching: false
+            },
+            B: {
+                isPlaying: false,
+                buffer: null,
+                source: null,
+                baseBpm: 128,
+                tempo: 1.0,
+                trackIndex: 1,
+                isCustom: false,
+                gainNode: null,
+                crossfadeGain: null,
+                highEQ: null,
+                lowEQ: null,
+                filterNode: null,
+                volume: 0.85,
+                rotation: 0,
+                isScratching: false
+            }
+        };
+
+        // 오디오 컨텍스트 초기화 및 노드 연결
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.9;
+
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+
+                masterGain.connect(analyser);
+                analyser.connect(audioCtx.destination);
+
+                // 각 데크의 오디오 체인 구성: Source -> LowEQ -> HighEQ -> Filter -> ChannelGain -> CrossfadeGain -> MasterGain
+                ['A', 'B'].forEach(id => {
+                    const d = decks[id];
+                    d.lowEQ = audioCtx.createBiquadFilter();
+                    d.lowEQ.type = 'lowshelf';
+                    d.lowEQ.frequency.value = 220;
+
+                    d.highEQ = audioCtx.createBiquadFilter();
+                    d.highEQ.type = 'highshelf';
+                    d.highEQ.frequency.value = 3200;
+
+                    d.filterNode = audioCtx.createBiquadFilter();
+                    d.filterNode.type = 'allpass';
+                    d.filterNode.frequency.value = 1000;
+
+                    d.gainNode = audioCtx.createGain();
+                    d.gainNode.gain.value = d.volume;
+
+                    d.crossfadeGain = audioCtx.createGain();
+                    d.crossfadeGain.gain.value = 0.707; // 중앙 기본값
+
+                    d.lowEQ.connect(d.highEQ);
+                    d.highEQ.connect(d.filterNode);
+                    d.filterNode.connect(d.gainNode);
+                    d.gainNode.connect(d.crossfadeGain);
+                    d.crossfadeGain.connect(masterGain);
+                });
+
+                // 4종의 내장 AI 비트 루프 합성
+                builtInBuffers = TRACK_PRESETS.map(preset => synthesizeBeatLoop(preset));
+                decks.A.buffer = builtInBuffers[0];
+                decks.B.buffer = builtInBuffers[1];
+
+                updateCrossfader(document.getElementById('crossfader').value);
+                startVisualizerLoop();
+                startTurntableAnimationLoop();
+            }
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const initBtn = document.getElementById('audio-init-btn');
+            initBtn.textContent = "🔊 사운드 활성됨";
+            initBtn.classList.replace('text-cyan-300', 'text-lime-300');
+            initBtn.classList.replace('border-cyan-400/50', 'border-lime-400');
+        }
+
+        // Web Audio API로 4마디(16박자) 고퀄리티 클럽/EDM/트랩/K-POP 루프 버퍼 생성
+        function synthesizeBeatLoop(preset) {
+            const sr = audioCtx.sampleRate;
+            const beats = 16; // 4마디 루프
+            const secPerBeat = 60 / preset.bpm;
+            const duration = beats * secPerBeat;
+            const length = Math.floor(sr * duration);
+            const buffer = audioCtx.createBuffer(2, length, sr);
+            const left = buffer.getChannelData(0);
+            const right = buffer.getChannelData(1);
+
+            // 화음 코드 진행 주파수
+            const chords = {
+                house: [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]],
+                edm:   [[146.83, 220, 293.66], [116.54, 174.61, 233.08], [130.81, 196, 261.63], [110, 164.81, 220]],
+                trap:  [[130.81, 155.56, 196], [130.81, 155.56, 196], [103.83, 130.81, 155.56], [98, 123.47, 146.83]],
+                kpop:  [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]]
+            };
+
+            const prog = chords[preset.type];
+
+            for (let i = 0; i < length; i++) {
+                const t = i / sr;
+                const beatPos = t / secPerBeat; // 0 ~ 16
+                const step16 = Math.floor(beatPos * 4) % 64; // 16분음표 인덱스
+                const localStepT = (beatPos * 4 - Math.floor(beatPos * 4)) * (secPerBeat / 4);
+                const barIdx = Math.floor(beatPos / 4) % 4;
+                const beatInBar = beatPos % 4;
+
+                let sampleL = 0;
+                let sampleR = 0;
+
+                // 1) 킥 드럼 (Kick)
+                let isKick = false;
+                let kickT = 0;
+                if (preset.type === 'trap') {
+                    // 트랩 스타일 싱코페이션 808 킥
+                    const trapKicks = [0, 6, 10, 16, 22, 26, 28, 32, 38, 42, 48, 54, 58];
+                    if (trapKicks.includes(step16)) { isKick = true; kickT = localStepT; }
+                } else {
+                    // 4/4 포온더플로어 킥
+                    if (step16 % 4 === 0) { isKick = true; kickT = localStepT; }
+                }
+                if (isKick && kickT < 0.35) {
+                    const env = Math.exp(-kickT * (preset.type === 'trap' ? 7 : 12));
+                    const freq = 48 + 130 * Math.exp(-kickT * 38);
+                    const kickVal = Math.sin(2 * Math.PI * freq * kickT) * env * 0.75;
+                    sampleL += kickVal;
+                    sampleR += kickVal;
+                }
+
+                // 2) 스네어 / 클랩 (Snare / Clap)
+                let isSnare = false;
+                if (preset.type === 'trap') {
+                    if (step16 % 16 === 8) isSnare = true;
+                } else {
+                    if (step16 % 8 === 4) isSnare = true;
+                }
+                if (isSnare && localStepT < 0.22) {
+                    const env = Math.exp(-localStepT * 18);
+                    const noise = (Math.random() * 2 - 1) * env * 0.45;
+                    const body = Math.sin(2 * Math.PI * 190 * localStepT) * Math.exp(-localStepT * 25) * 0.35;
+                    sampleL += noise + body;
+                    sampleR += (Math.random() * 2 - 1) * env * 0.45 + body;
+                }
+
+                // 3) 하이햇 (Hi-Hat)
+                let isHat = (preset.type === 'trap') ? true : (step16 % 2 === 0 || step16 % 4 === 2);
+                if (isHat && localStepT < 0.08) {
+                    const hatEnv = Math.exp(-localStepT * (step16 % 4 === 2 ? 30 : 65));
+                    const hat = (Math.random() * 2 - 1) * hatEnv * 0.22;
+                    sampleL += hat * 0.9;
+                    sampleR += hat * 1.1;
+                }
+
+                // 4) 베이스라인 (Sub / Saw Bass)
+                const rootFreq = prog[barIdx][0] / 2;
+                const sidechain = Math.min(1, (beatInBar % 1) * 3.5); // 펌핑 사이드체인 효과
+                const bassEnv = (step16 % 2 === 1 || preset.type === 'edm') ? 0.32 * sidechain : 0.18 * sidechain;
+                const saw = 2 * ((t * rootFreq) % 1) - 1;
+                const sub = Math.sin(2 * Math.PI * rootFreq * t);
+                const bass = (saw * 0.4 + sub * 0.6) * bassEnv;
+                sampleL += bass;
+                sampleR += bass;
+
+                // 5) 신스 코드 & 아르페지오 리드
+                const chord = prog[barIdx];
+                const noteFreq = chord[step16 % 3] * (step16 % 8 === 0 ? 2 : 1);
+                const leadEnv = Math.exp(-localStepT * 9) * 0.22 * sidechain;
+                const leadL = Math.sin(2 * Math.PI * noteFreq * t) * leadEnv;
+                const leadR = Math.sin(2 * Math.PI * (noteFreq * 1.004) * t) * leadEnv; // 스테레오 디튠
+                sampleL += leadL;
+                sampleR += leadR;
+
+                // 소프트 클리핑 방지
+                left[i] = Math.tanh(sampleL);
+                right[i] = Math.tanh(sampleR);
+            }
+
+            return buffer;
+        }
+
+        /* =========================================================================
+           2. 데크 컨트롤 (재생, 정지, CUE, AI SYNC, 트랙 변경, 파일 업로드)
+           ========================================================================= */
+        function togglePlay(id) {
+            ensureAudioContext();
+            const d = decks[id];
+            const btn = document.getElementById(`deck${id}-play-btn`);
+
+            if (d.isPlaying) {
+                if (d.source) {
+                    try { d.source.stop(); } catch (e) {}
+                    d.source.disconnect();
+                    d.source = null;
+                }
+                d.isPlaying = false;
+                btn.textContent = "▶ PLAY";
+            } else {
+                startDeckPlayback(id);
+                d.isPlaying = true;
+                btn.textContent = "❚❚ PAUSE";
+            }
+        }
+
+        function startDeckPlayback(id) {
+            const d = decks[id];
+            if (!d.buffer) return;
+            if (d.source) {
+                try { d.source.stop(); } catch (e) {}
+                d.source.disconnect();
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = d.buffer;
+            src.loop = true;
+            src.playbackRate.value = d.tempo;
+            src.connect(d.lowEQ);
+            src.start(0);
+            d.source = src;
+        }
+
+        function cueDeck(id) {
+            ensureAudioContext();
+            const d = decks[id];
+            d.rotation = 0;
+            updatePlatterTransform(id);
+            if (d.isPlaying) {
+                startDeckPlayback(id); // 처음부터 즉시 재시작
+            } else {
+                // 정지 상태에서는 짧게 프리뷰 킥 사운드 트리거
+                triggerSFX('bassdrop');
+            }
+        }
+
+        function selectBuiltInTrack(id, indexStr) {
+            ensureAudioContext();
+            const idx = parseInt(indexStr, 10);
+            const preset = TRACK_PRESETS[idx];
+            const d = decks[id];
+
+            d.trackIndex = idx;
+            d.isCustom = false;
+            d.baseBpm = preset.bpm;
+            d.buffer = builtInBuffers[idx];
+
+            document.getElementById(`deck${id}-track-title`).textContent = `현재 트랙: ${preset.name}`;
+            updateBpmDisplay(id);
+
+            if (d.isPlaying) {
+                startDeckPlayback(id);
+            }
+        }
+
+        // 운영진 준비 MP3/WAV 파일 업로드 처리
+        function loadCustomAudio(id, inputEl) {
+            ensureAudioContext();
+            const file = inputEl.files[0];
+            if (!file) return;
+
+            const titleEl = document.getElementById(`deck${id}-track-title`);
+            titleEl.textContent = `⏳ 로딩 중: ${file.name}...`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                audioCtx.decodeAudioData(e.target.result, function(decodedBuffer) {
+                    const d = decks[id];
+                    d.buffer = decodedBuffer;
+                    d.isCustom = true;
+                    d.baseBpm = 124; // 커스텀 트랙 기준 BPM
+                    titleEl.textContent = `🎵 업로드 곡: ${file.name}`;
+                    updateBpmDisplay(id);
+
+                    if (d.isPlaying) {
+                        startDeckPlayback(id);
+                    }
+                }, function() {
+                    titleEl.textContent = `⚠️ 오디오 디코딩 실패 (MP3/WAV 권장)`;
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function updateTempo(id, val) {
+            const d = decks[id];
+            d.tempo = parseFloat(val);
+            if (d.source && !d.isScratching) {
+                d.source.playbackRate.setTargetAtTime(d.tempo, audioCtx ? audioCtx.currentTime : 0, 0.02);
+            }
+            const pct = ((d.tempo - 1) * 100).toFixed(1);
+            document.getElementById(`deck${id}-tempo-pct`).textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
+            updateBpmDisplay(id);
+        }
+
+        function updateBpmDisplay(id) {
+            const d = decks[id];
+            const effectiveBpm = (d.baseBpm * d.tempo).toFixed(1);
+            document.getElementById(`deck${id}-bpm-display`).textContent = `${effectiveBpm} BPM`;
+        }
+
+        // AI 자동 비트 싱크 (상대방 데크의 현재 BPM에 자동으로 맞춤)
+        function syncDeck(targetId) {
+            ensureAudioContext();
+            const otherId = targetId === 'A' ? 'B' : 'A';
+            const target = decks[targetId];
+            const other = decks[otherId];
+
+            const targetEffectiveBpm = other.baseBpm * other.tempo;
+            let newTempo = targetEffectiveBpm / target.baseBpm;
+            newTempo = Math.max(0.8, Math.min(1.2, newTempo));
+
+            const slider = document.getElementById(`deck${targetId}-tempo`);
+            slider.value = newTempo;
+            updateTempo(targetId, newTempo);
+
+            // 싱크 완료 시각 피드백
+            const bpmBadge = document.getElementById(`deck${targetId}-bpm-display`);
+            bpmBadge.classList.add('bg-lime-400', 'text-black');
+            setTimeout(() => bpmBadge.classList.remove('bg-lime-400', 'text-black'), 500);
+        }
+
+        /* =========================================================================
+           3. 중앙 믹서 & 이펙터 (Crossfader, EQ, Filter, Volume)
+           ========================================================================= */
+        function updateCrossfader(val) {
+            const x = parseFloat(val); // 0 (A만 출력) ~ 1 (B만 출력)
+            if (!audioCtx) return;
+            // Equal-power crossfade curve
+            const gainA = Math.cos(x * 0.5 * Math.PI);
+            const gainB = Math.cos((1.0 - x) * 0.5 * Math.PI);
+            decks.A.crossfadeGain.gain.setTargetAtTime(gainA, audioCtx.currentTime, 0.015);
+            decks.B.crossfadeGain.gain.setTargetAtTime(gainB, audioCtx.currentTime, 0.015);
+        }
+
+        function resetCrossfader() {
+            const cf = document.getElementById('crossfader');
+            cf.value = 0.5;
+            updateCrossfader(0.5);
+        }
+
+        function setChannelVolume(id, val) {
+            const v = parseFloat(val);
+            decks[id].volume = v;
+            if (audioCtx && decks[id].gainNode) {
+                decks[id].gainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.015);
+            }
+        }
+
+        function setEQ(id, band, val) {
+            const db = parseFloat(val);
+            document.getElementById(`val-${id}-${band}`).textContent = `${db > 0 ? '+' : ''}${db}dB`;
+            if (!audioCtx) return;
+            const node = band === 'high' ? decks[id].highEQ : decks[id].lowEQ;
+            node.gain.setTargetAtTime(db, audioCtx.currentTime, 0.02);
+        }
+
+        function setFilter(id, val) {
+            const v = parseInt(val, 10);
+            const label = document.getElementById(`val-${id}-filter`);
+            if (!audioCtx) return;
+            const filter = decks[id].filterNode;
+
+            if (Math.abs(v) < 6) {
+                filter.type = 'allpass';
+                label.textContent = 'OFF';
+            } else if (v < 0) {
+                // Low-pass filter (먹먹한 클럽 필터)
+                filter.type = 'lowpass';
+                const freq = 200 + ((100 + v) / 100) * 4000;
+                filter.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.02);
+                filter.Q.value = 4;
+                label.textContent = `LPF ${Math.round(freq)}Hz`;
+            } else {
+                // High-pass filter (베이스 컷 빌드업 필터)
+                filter.type = 'highpass';
+                const freq = 150 + (v / 100) * 3500;
+                filter.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.02);
+                filter.Q.value = 4;
+                label.textContent = `HPF ${Math.round(freq)}Hz`;
+            }
+        }
+
+        /* =========================================================================
+           4. 턴테이블 바이닐 LP 스크래치(Scratch) 터치/마우스 인터랙션
+           ========================================================================= */
+        function setupTurntableScratch(id) {
+            const platter = document.getElementById(`platter-${id}`);
+            let lastAngle = 0;
+
+            function getAngle(clientX, clientY) {
+                const rect = platter.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+            }
+
+            function onStart(clientX, clientY) {
+                ensureAudioContext();
+                decks[id].isScratching = true;
+                lastAngle = getAngle(clientX, clientY);
+            }
+
+            function onMove(clientX, clientY) {
+                if (!decks[id].isScratching) return;
+                const currentAngle = getAngle(clientX, clientY);
+                let delta = currentAngle - lastAngle;
+                if (delta > 180) delta -= 360;
+                if (delta < -180) delta += 360;
+                lastAngle = currentAngle;
+
+                decks[id].rotation += delta;
+                updatePlatterTransform(id);
+
+                // 스크래치 오디오 피치/속도 변조 및 마찰음 합성
+                const d = decks[id];
+                if (d.isPlaying && d.source) {
+                    const scratchRate = Math.max(0.15, Math.min(2.8, Math.abs(delta) * 0.14));
+                    d.source.playbackRate.setTargetAtTime(scratchRate, audioCtx.currentTime, 0.01);
+                }
+                if (Math.abs(delta) > 2) {
+                    playMiniScratchNoise(Math.min(1, Math.abs(delta) / 25));
+                }
+            }
+
+            function onEnd() {
+                if (!decks[id].isScratching) return;
+                decks[id].isScratching = false;
+                const d = decks[id];
+                if (d.isPlaying && d.source) {
+                    d.source.playbackRate.setTargetAtTime(d.tempo, audioCtx.currentTime, 0.03);
+                }
+            }
+
+            // 마우스 이벤트
+            platter.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onEnd);
+
+            // 터치 이벤트 (태블릿/스마트폰 대응)
+            platter.addEventListener('touchstart', e => {
+                e.preventDefault();
+                const t = e.touches[0];
+                onStart(t.clientX, t.clientY);
+            }, { passive: false });
+            platter.addEventListener('touchmove', e => {
+                e.preventDefault();
+                const t = e.touches[0];
+                onMove(t.clientX, t.clientY);
+            }, { passive: false });
+            platter.addEventListener('touchend', onEnd);
+        }
+
+        function playMiniScratchNoise(intensity) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220 + intensity * 650, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
+
+            gain.gain.setValueAtTime(0.12 * intensity, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        }
+
+        function updatePlatterTransform(id) {
+            const platter = document.getElementById(`platter-${id}`);
+            platter.style.transform = `rotate(${decks[id].rotation}deg)`;
+        }
+
+        function startTurntableAnimationLoop() {
+            function step() {
+                ['A', 'B'].forEach(id => {
+                    const d = decks[id];
+                    if (d.isPlaying && !d.isScratching) {
+                        d.rotation = (d.rotation + 2.2 * d.tempo) % 360;
+                        updatePlatterTransform(id);
+                    }
+                });
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        /* =========================================================================
+           5. 8종 원터치 효과음 패드(SFX Pads) & AI AUTO-DROP
+           ========================================================================= */
+        function triggerSFX(type, btnEl) {
+            ensureAudioContext();
+            if (btnEl) {
+                btnEl.classList.add('pad-hit');
+                setTimeout(() => btnEl.classList.remove('pad-hit'), 150);
+            }
+
+            const now = audioCtx.currentTime;
+
+            switch (type) {
+                case 'airhorn': {
+                    // 레게/클럽 에어혼 화음 3연발 느낌
+                    [440, 554.37, 659.25].forEach(freq => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq * 0.96, now);
+                        osc.frequency.linearRampToValueAtTime(freq, now + 0.06);
+                        osc.frequency.setValueAtTime(freq, now + 0.45);
+                        osc.frequency.linearRampToValueAtTime(freq * 0.92, now + 0.6);
+
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.65);
+                    });
+                    break;
+                }
+                case 'laser': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(2400, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.28);
+
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    break;
+                }
+                case 'riser': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(1800, now + 1.4);
+
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.linearRampToValueAtTime(0.28, now + 1.3);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    osc.start(now);
+                    osc.stop(now + 1.5);
+                    break;
+                }
+                case 'bassdrop': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(36, now + 0.85);
+
+                    gain.gain.setValueAtTime(0.65, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.95);
+                    break;
+                }
+                case 'cheer': {
+                    // 화이트 노이즈 밴드패스 필터로 관중 함성 합성
+                    const bufSize = audioCtx.sampleRate * 1.2;
+                    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+                    const data = noiseBuf.getChannelData(0);
+                    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = noiseBuf;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(900, now);
+                    filter.Q.value = 1.2;
+
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.02, now);
+                    gain.gain.linearRampToValueAtTime(0.45, now + 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(masterGain);
+                    noise.start(now);
+                    break;
+                }
+                case 'scratch': {
+                    // 리드미컬한 더블 베이비 스크래치
+                    [0, 0.16].forEach(offset => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(300, now + offset);
+                        osc.frequency.exponentialRampToValueAtTime(950, now + offset + 0.07);
+                        osc.frequency.exponentialRampToValueAtTime(220, now + offset + 0.14);
+
+                        gain.gain.setValueAtTime(0.28, now + offset);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now + offset);
+                        osc.stop(now + offset + 0.16);
+                    });
+                    break;
+                }
+                case 'siren': {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(650, now);
+                    osc.frequency.linearRampToValueAtTime(1150, now + 0.25);
+                    osc.frequency.linearRampToValueAtTime(650, now + 0.5);
+                    osc.frequency.linearRampToValueAtTime(1150, now + 0.75);
+
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+                    osc.connect(gain);
+                    gain.connect(masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.82);
+                    break;
+                }
+                case 'voice': {
+                    // Web Speech API + 신스 보코더 느낌 결합
+                    const phrases = ["MAKE SOME NOISE!", "LET'S GO!", "EVERYBODY JUMP!", "PUT YOUR HANDS UP!"];
+                    const chosen = phrases[Math.floor(Math.random() * phrases.length)];
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance(chosen);
+                        utter.lang = 'en-US';
+                        utter.rate = 1.25;
+                        utter.pitch = 0.85;
+                        window.speechSynthesis.speak(utter);
+                    }
+                    // 보이스 백킹 팡파레 코드
+                    [523.25, 659.25, 783.99].forEach(f => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(f, now);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.46);
+                    });
+                    break;
+                }
+            }
+        }
+
+        // 키보드 숫자 1~8 단축키 연결
+        window.addEventListener('keydown', e => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            const map = ['airhorn', 'laser', 'riser', 'bassdrop', 'cheer', 'scratch', 'siren', 'voice'];
+            const idx = parseInt(e.key, 10) - 1;
+            if (idx >= 0 && idx < 8) {
+                triggerSFX(map[idx], document.getElementById(`pad-${idx}`));
+            }
+        });
+
+        /* =========================================================================
+           6. AI AUTO-DROP (4초 빌드업 + 사이키 비주얼 + 자동 베이스 드롭 연출)
+           ========================================================================= */
+        let isAutoDropping = false;
+
+        function triggerAIAutoDrop() {
+            ensureAudioContext();
+            if (isAutoDropping) return;
+            isAutoDropping = true;
+
+            const overlay = document.getElementById('strobe-overlay');
+            const bannerText = document.getElementById('drop-banner-text');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('strobe-active');
+            bannerText.textContent = "🚀 AI BUILD UP... 3, 2, 1!";
+
+            const now = audioCtx.currentTime;
+
+            // 1) 4초간 상승하는 라이저(Riser) & 스네어 롤
+            const riserOsc = audioCtx.createOscillator();
+            const riserGain = audioCtx.createGain();
+            riserOsc.type = 'sawtooth';
+            riserOsc.frequency.setValueAtTime(140, now);
+            riserOsc.frequency.exponentialRampToValueAtTime(2400, now + 3.8);
+            riserGain.gain.setValueAtTime(0.05, now);
+            riserGain.gain.linearRampToValueAtTime(0.32, now + 3.7);
+            riserGain.gain.exponentialRampToValueAtTime(0.001, now + 3.85);
+            riserOsc.connect(riserGain);
+            riserGain.connect(masterGain);
+            riserOsc.start(now);
+            riserOsc.stop(now + 3.9);
+
+            // 빌드업 동안 하이패스 필터로 저음 잠시 컷
+            ['A', 'B'].forEach(id => {
+                decks[id].filterNode.type = 'highpass';
+                decks[id].filterNode.frequency.setValueAtTime(200, now);
+                decks[id].filterNode.frequency.exponentialRampToValueAtTime(2200, now + 3.7);
+            });
+
+            // 3.5초 지점에 AI 보이스 카운트
+            setTimeout(() => {
+                triggerSFX('voice');
+                bannerText.textContent = "💥 DROP THE BASS!! 💥";
+            }, 3400);
+
+            // 4.0초 지점에 대폭발 베이스 드롭 + 에어혼 + 환호 + 필터 해제!
+            setTimeout(() => {
+                const dropTime = audioCtx.currentTime;
+                ['A', 'B'].forEach(id => {
+                    decks[id].filterNode.type = 'allpass';
+                    // 아무 데크도 안 켜져 있으면 Deck A 자동 재생 시작
+                    if (!decks.A.isPlaying && !decks.B.isPlaying && id === 'A') {
+                        togglePlay('A');
+                    }
+                });
+
+                triggerSFX('bassdrop');
+                triggerSFX('airhorn');
+                triggerSFX('cheer');
+
+                // 드롭 후 2초 뒤 오버레이 종료
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('strobe-active');
+                    isAutoDropping = false;
+                }, 2000);
+            }, 4000);
+        }
+
+        /* =========================================================================
+           7. 실시간 주파수 스펙트럼 비주얼라이저 (Canvas)
+           ========================================================================= */
+        function startVisualizerLoop() {
+            const canvas = document.getElementById('visualizer-canvas');
+            const ctx = canvas.getContext('2d');
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                requestAnimationFrame(draw);
+
+                // 반응형 캔버스 해상도 동기화
+                if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+                    canvas.width = canvas.clientWidth;
+                    canvas.height = canvas.clientHeight;
+                }
+
+                analyser.getByteFrequencyData(dataArray);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                const barCount = 32;
+                const gap = 3;
+                const barWidth = (canvas.width - gap * (barCount - 1)) / barCount;
+
+                let sum = 0;
+                for (let i = 0; i < barCount; i++) {
+                    const val = dataArray[i] || 0;
+                    sum += val;
+                    const percent = val / 255;
+                    const barHeight = Math.max(4, percent * canvas.height * 0.92);
+                    const x = i * (barWidth + gap);
+                    const y = canvas.height - barHeight;
+
+                    // 시안 -> 마젠타 -> 라임 그라데이션
+                    const grad = ctx.createLinearGradient(0, canvas.height, 0, 0);
+                    grad.addColorStop(0, '#00f3ff');
+                    grad.addColorStop(0.55, '#ff00ea');
+                    grad.addColorStop(1, '#aaff00');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, barWidth, barHeight, 3);
+                    ctx.fill();
+                }
+
+                const badge = document.getElementById('master-peak-badge');
+                if (sum > 1500) {
+                    badge.textContent = "🔥 PEAK LIVE";
+                } else if (sum > 100) {
+                    badge.textContent = "🎵 PLAYING";
+                } else {
+                    badge.textContent = "READY";
+                }
+            }
+            draw();
+        }
+
+        /* =========================================================================
+           8. UI 모달 & 전광판 텍스트 편집 기능
+           ========================================================================= */
+        function toggleMissionModal(show) {
+            const modal = document.getElementById('mission-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function openBannerEditor() {
+            const current = document.getElementById('marquee-text').textContent.trim();
+            document.getElementById('banner-input').value = current;
+            document.getElementById('banner-modal').classList.remove('hidden');
+        }
+
+        function closeBannerEditor() {
+            document.getElementById('banner-modal').classList.add('hidden');
+        }
+
+        function saveBannerText() {
+            const val = document.getElementById('banner-input').value.trim();
+            if (val) {
+                document.getElementById('marquee-text').textContent = val;
+            }
+            closeBannerEditor();
+        }
+
+        // 초기 터치/스크래치 이벤트 바인딩
+        window.onload = function() {
+            setupTurntableScratch('A');
+            setupTurntableScratch('B');
+        };
+    </script>
+</body>
+</html>
